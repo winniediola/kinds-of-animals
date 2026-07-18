@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vertebrates vs Invertebrates Game</title>
+<style>
+body {
+  font-family: Arial, sans-serif;
+  text-align: center;
+  background: #f0f9ff;
+}
+
+h1 { color: #0066cc; }
+
+#topbar {
+  display:flex;
+  justify-content:center;
+  gap:30px;
+  font-size:1.2rem;
+  font-weight:bold;
+}
+
+#animals {
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:10px;
+  margin:20px;
+}
+
+.card {
+  padding:12px;
+  background:white;
+  border:2px solid #ccc;
+  border-radius:10px;
+  cursor:grab;
+  width:110px;
+}
+
+.dropzone {
+  width:280px;
+  min-height:250px;
+  border:3px dashed #666;
+  border-radius:10px;
+  display:inline-block;
+  vertical-align:top;
+  margin:10px;
+  padding:10px;
+  background:#fff;
+}
+
+.correct {
+  background:#c8f7c5;
+}
+</style>
+</head>
+<body>
+
+<h1>Vertebrates and Invertebrates Sorting Game</h1>
+<p>Drag each animal into the correct group before the timer runs out!</p>
+<div id="topbar">
+  <div id="score">Score: 0</div>
+  <div id="timer">Time: 60</div>
+</div>
+
+<div id="animals"></div>
+
+<div class="dropzone" id="vertebrate">
+  <h2>🦴 Vertebrates</h2>
+</div>
+
+<div class="dropzone" id="invertebrate">
+  <h2>🐚 Invertebrates</h2>
+</div>
+
+<script>
+const animals = [
+  {name:'Dog', group:'vertebrate'},
+  {name:'Cat', group:'vertebrate'},
+  {name:'Elephant', group:'vertebrate'},
+  {name:'Whale', group:'vertebrate'},
+  {name:'Coral', group:'invertebrate'},
+  {name:'Jellyfish', group:'invertebrate'},
+  {name:'Starfish', group:'invertebrate'},
+  {name:'Sea Urchin', group:'invertebrate'}
+];
+
+let score = 0;
+let timeLeft = 60;
+let gameOver = false;
+
+const correctSound = new Audio('https://assets.mixkit.co/active_storage/sfx/2013/2013-preview.mp3');
+const wrongSound = new Audio('https://assets.mixkit.co/active_storage/sfx/2955/2955-preview.mp3');
+const winSound = new Audio('https://assets.mixkit.co/active_storage/sfx/1435/1435-preview.mp3');
+
+const container = document.getElementById('animals');
+
+animals.sort(() => Math.random() - 0.5).forEach(animal => {
+  const div = document.createElement('div');
+  div.className = 'card';
+  div.textContent = animal.name;
+  div.draggable = true;
+
+  div.addEventListener('dragstart', e => {
+    if(gameOver) return;
+    e.dataTransfer.setData('group', animal.group);
+    e.dataTransfer.setData('name', animal.name);
+  });
+
+  container.appendChild(div);
+});
+
+const countdown = setInterval(() => {
+  timeLeft--;
+  document.getElementById('timer').textContent = 'Time: ' + timeLeft;
+
+  if(timeLeft <= 0){
+    clearInterval(countdown);
+    gameOver = true;
+    alert('Time is up! Final Score: ' + score);
+  }
+}, 1000);
+
+const zones = document.querySelectorAll('.dropzone');
+
+zones.forEach(zone => {
+  zone.addEventListener('dragover', e => e.preventDefault());
+
+  zone.addEventListener('drop', e => {
+    e.preventDefault();
+
+    if(gameOver) return;
+    const group = e.dataTransfer.getData('group');
+    const name = e.dataTransfer.getData('name');
+    const item = [...document.querySelectorAll('.card')]
+      .find(card => card.textContent === name);
+    if(zone.id === group){
+      score += Math.max(1, timeLeft);
+      document.getElementById('score').textContent = 'Score: ' + score;
+
+      zone.appendChild(item);
+      item.draggable = false;
+      item.classList.add('correct');
+
+      correctSound.play();
+
+      const sorted = document.querySelectorAll('.correct').length;
+
+      if(sorted === animals.length){
+        clearInterval(countdown);
+        gameOver = true;
+        winSound.play();
+        alert('Excellent! Final Score: ' + score);
+      }
+    } else {
+      wrongSound.play();
+      alert('Incorrect. Try again!');
+    }
+  });
+});
+</script>
+
